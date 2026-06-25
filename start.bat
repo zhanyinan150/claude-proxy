@@ -6,7 +6,7 @@ cd /d "%~dp0"
 
 :: 检查 Node.js
 where node >nul 2>&1
-if %errorlevel% neq 0 (
+if errorlevel 1 (
     echo [错误] 未检测到 Node.js，请先安装: https://nodejs.org/
     pause
     exit /b 1
@@ -15,8 +15,8 @@ if %errorlevel% neq 0 (
 :: 检查依赖
 if not exist "node_modules" (
     echo [安装] 首次运行，安装依赖...
-    npm install
-    if %errorlevel% neq 0 (
+    call npm install
+    if errorlevel 1 (
         echo [错误] 依赖安装失败
         pause
         exit /b 1
@@ -47,7 +47,7 @@ echo.
 
 node proxy.mjs
 
-if %errorlevel% neq 0 (
+if errorlevel 1 (
     echo.
     echo [错误] 代理异常退出
     pause
