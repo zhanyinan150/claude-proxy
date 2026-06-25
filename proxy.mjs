@@ -2,6 +2,7 @@
 // 提供可视化界面管理路由配置
 
 import 'dotenv/config';
+import fetch from 'node-fetch';
 import express from 'express';
 import fs from 'fs';
 import path from 'path';
@@ -147,16 +148,13 @@ app.post('/v1/messages', async (req, res) => {
 
   try {
     const startTime = Date.now();
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT);
 
     const resp = await fetch(targetUrl, {
       method: 'POST',
       headers: forwardHeaders,
       body: JSON.stringify(forwardBody),
-      signal: controller.signal,
+      timeout: REQUEST_TIMEOUT,
     });
-    clearTimeout(timeoutId);
 
     const elapsed = Date.now() - startTime;
     console.log(`[响应] 状态=${resp.status} | 耗时=${elapsed}ms`);
@@ -177,25 +175,28 @@ app.post('/v1/messages', async (req, res) => {
       res.setHeader('Connection', 'keep-alive');
       res.setHeader('X-Accel-Buffering', 'no');
 
-      const reader = resp.body.getReader();
-      const decoder = new TextDecoder();
-      let aborted = false;
-      req.on('close', () => { aborted = true; reader.cancel(); });
+      // node-fetch 返回 Node Stream，使用 .on() 模式
+      resp.body.on('data', (chunk) => {
+        const text = chunk.toString('utf-8');
+        const rewritten = rewriteModelInSSE(text, route.forwardModel, originalModel);
+        res.write(rewritten);
+      });
 
-      try {
-        while (!aborted) {
-          const { done, value } = await reader.read();
-          if (done) break;
-          const text = decoder.decode(value, { stream: true });
-          const rewritten = rewriteModelInSSE(text, route.forwardModel, originalModel);
-          res.write(rewritten);
-        }
-      } catch (err) {
-        if (!aborted) console.error(`[流式] 读取错误:`, err.message);
-      }
-      res.end();
-      recordRequest(route.label, true);
-      console.log(`[流式] 传输完成 | 耗时=${Date.now() - startTime}ms`);
+      resp.body.on('end', () => {
+        res.end();
+        recordRequest(route.label, true);
+        console.log(`[流式] 传输完成 | 耗时=${Date.now() - startTime}ms`);
+      });
+
+      resp.body.on('error', (err) => {
+        console.error(`[流式] 读取错误:`, err.message);
+        res.end();
+        recordRequest(route.label, false);
+      });
+
+      req.on('close', () => {
+        resp.body.destroy();
+      });
     } else {
       const body = await resp.text();
       const rewritten = rewriteModelInJSON(body, route.forwardModel, originalModel);
@@ -312,6 +313,24 @@ app.get('/api/stats', (req, res) => {
     total_requests: stats.total,
     total_errors: stats.errors,
     byRoute: stats.byRoute,
+  });
+});
+
+// 健康检查（必须在 / 之前注册，否则会被管理面板覆盖）
+app.get('/health', (req, res) => {
+  res.json({
+    status: 'ok',
+    uptime_seconds: Math.round((Date.now() - stats.startTime) / 1000),
+    total_requests: stats.total,
+    total_errors: stats.errors,
+    routes: Object.fromEntries(
+      Object.entries(ROUTES).map(([k, v]) => [k, {
+        label: v.label,
+        baseUrl: v.baseUrl,
+        forwardModel: v.forwardModel,
+        hasKey: !!v.apiKey,
+      }])
+    ),
   });
 });
 

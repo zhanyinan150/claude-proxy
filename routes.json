@@ -1,0 +1,26 @@
+{
+  "opus": {
+    "baseUrl": "https://ark.cn-beijing.volces.com/api/coding",
+    "apiKey": "23c0a5a2-38ed-4854-a5c8-f4a59a418be8",
+    "forwardModel": "glm-latest",
+    "label": "火山引擎-GLM"
+  },
+  "sonnet": {
+    "baseUrl": "https://maas-coding-api.cn-huabei-1.xf-yun.com/anthropic",
+    "apiKey": "6694c79f44ea8f841b59d56395aaf0ff:MWJkMTRjODJjZDUwMGFjNDgzZjg5NWVl",
+    "forwardModel": "xopglm51",
+    "label": "讯飞-GLM5.1"
+  },
+  "fable": {
+    "baseUrl": "https://ark.cn-beijing.volces.com/api/coding",
+    "apiKey": "23c0a5a2-38ed-4854-a5c8-f4a59a418be8",
+    "forwardModel": "glm-latest",
+    "label": "火山引擎-GLM"
+  },
+  "haiku": {
+    "baseUrl": "https://maas-coding-api.cn-huabei-1.xf-yun.com/anthropic",
+    "apiKey": "6694c79f44ea8f841b59d56395aaf0ff:MWJkMTRjODJjZDUwMGFjNDgzZjg5NWVl",
+    "forwardModel": "xopglm51",
+    "label": "讯飞-GLM5.1"
+  }
+}
