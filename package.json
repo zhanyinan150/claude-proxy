@@ -1,0 +1,13 @@
+{
+  "name": "claude-proxy",
+  "version": "1.0.0",
+  "description": "Claude Code 双模型 API 代理网关",
+  "type": "module",
+  "scripts": {
+    "start": "node proxy.mjs"
+  },
+  "dependencies": {
+    "dotenv": "^17.4.2",
+    "express": "^4.21.0"
+  }
+}
